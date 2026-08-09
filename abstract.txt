@@ -1,0 +1,497 @@
+Costruire con il framework @ares una piattaforma di project management enterprise, esposta tramite API @ares/web, capace di guidare l'intero ciclo di vita di progetti software, prodotti digitali, iniziative interne, delivery per clienti, attivita' operative e programmi multi-team.
+
+L'obiettivo non e' creare solo un clone di Jira, ma un sistema che:
+- copra tutte le funzionalita' attese in software come Jira, Asana, Monday, ClickUp, Notion Projects e Azure DevOps;
+- utilizzi a pieno i moduli @ares gia presenti nel workspace;
+- superi i limiti tipici di quei prodotti tramite integrazione nativa tra task, file system, documentazione, AI, automazioni e workspace locali di sviluppo.
+
+1. Visione generale del software
+
+Il software deve permettere di:
+- creare e governare company, business unit, team, utenti, ruoli, permessi e ambienti di lavoro;
+- aprire progetti di qualunque tipologia: software, operations, marketing, compliance, consulenza, supporto, prodotto, R&D;
+- trasformare obiettivi, requisiti, documenti e conversazioni in backlog strutturato;
+- pianificare con board agile, roadmap, release planning e gantt;
+- collegare ogni task a documenti, file, URL ufficiali, librerie, repository, API esterne, decisioni e asset operativi;
+- mantenere una directory fisica per progetto, creata automaticamente, che diventi il gemello locale del progetto applicativo;
+- orchestrare automazioni, notifiche e assistenza AI.
+
+2. Uso richiesto del framework @ares
+
+Il modulo @ares/project-manager deve essere costruito come estensione del runtime aReS, non come applicazione isolata.
+
+Uso obbligatorio dei moduli gia presenti:
+- @ares/core: runtime centrale, config, policy, utility, registry applicativa, gestione datasources.
+- @ares/web: esposizione API REST, auth, permessi, routing, eventuale export automatico dei datasource.
+- @ares/files: creazione e gestione directory progetto, allegati, documentazione locale, import/export file.
+
+Moduli gia presenti nel workspace da usare fortemente nel progetto:
+- @ares/datasource-mysql: necessario per MariaDB/MySQL. Al momento e' necessario aggiungerlo tra le dipendenze del package `@ares/project-manager`, perche' il prodotto richiede persistenza relazionale.
+- @ares/datasource-files: consigliato per trattare il file system di progetto come sorgente dati complementare al DB.
+- @ares/web-socket: consigliato per aggiornamenti realtime di board, sprint, commenti, presenza utenti, drag and drop collaborativo.
+- @ares/messaging: consigliato per eventi di dominio, code di notifica e integrazioni asincrone.
+- @ares/email: consigliato per invio notifiche, digest, assegnazioni, alert SLA, approvazioni.
+- @ares/documents: consigliato per template di documenti, minute, verbali, specifiche, export.
+- @ares/file-sync: consigliato per sincronizzare workspace locali, cartelle condivise, mirror documentali.
+- @ares/os: consigliato per operazioni locali controllate sul sistema host, validazioni path e gestione workspace.
+- @ares/ai: consigliato per pianificazione assistita, sintesi, suggerimenti, classificazione ticket, copilota di progetto.
+- @ares/mcp: consigliato per esporre strumenti e plugin AI specializzati via Model Context Protocol, in base alla tipologia del progetto censita nel sistema.
+- @ares/web-ui o @ares/react-native-ui: da usare se si costruira' anche il front-end nativo/web dentro l'ecosistema aReS.
+- @ares/datasource-qdrant: opzionale ma molto utile per ricerca semantica, memoria progettuale e knowledge retrieval.
+- @ares/google: opzionale per sync calendar, drive, mail, meeting o import documenti Google.
+
+Conclusione sui moduli necessari:
+- strettamente necessario per il backend MVP: aggiungere `@ares/datasource-mysql`;
+- fortemente raccomandati per una piattaforma competitiva con Jira moderno: `@ares/datasource-files`, `@ares/web-socket`, `@ares/messaging`, `@ares/email`, `@ares/documents`, `@ares/file-sync`, `@ares/os`;
+- strategici per superare i limiti dei software noti: `@ares/ai`, `@ares/mcp` e, se disponibile in produzione, `@ares/datasource-qdrant`.
+
+3. Architettura applicativa richiesta
+
+Il sistema deve essere composto da questi blocchi:
+
+3.1 Runtime aReS
+- inizializzazione di una istanza aReS dedicata al project manager;
+- caricamento di config e policies da `appSetup`;
+- include dei moduli necessari (`core`, `web`, `files`, `datasource-mysql`, e moduli opzionali sopra indicati);
+- registrazione dei datasource;
+- export API per entita', workflow, documenti, automazioni e report.
+
+3.2 Backend API
+- API REST modulari tramite @ares/web;
+- endpoint organizzati per domini funzionali;
+- supporto JWT, ruoli, permessi per company e team;
+- validazioni dei payload e delle transizioni di stato;
+- supporto eventi realtime via @ares/web-socket.
+
+3.3 Persistenza ibrida
+- MariaDB come sorgente primaria relazionale;
+- file system di progetto come spazio operativo vivo;
+- eventuale datasource files per esporre documentazione e allegati come record navigabili;
+- eventuale indice semantico separato per knowledge search.
+
+3.4 Workspace fisico di progetto
+
+Ogni progetto deve creare automaticamente una directory sotto un path definito in `.env`, per esempio:
+- `ARES_PM_WORKSPACE_ROOT=/data/ares/projects`
+
+Struttura minima suggerita per ogni progetto:
+- `/00-governance`
+- `/01-brief`
+- `/02-requirements`
+- `/03-analysis`
+- `/04-architecture`
+- `/05-backlog`
+- `/06-sprints`
+- `/07-roadmap`
+- `/08-gantt`
+- `/09-official-docs`
+- `/10-third-party`
+- `/11-decisions`
+- `/12-attachments`
+- `/13-exports`
+- `/14-automation`
+- `/15-ai-memory`
+- `/16-audit`
+
+Ogni directory deve poter contenere:
+- file locali;
+- metadati indicizzati nel DB;
+- link esterni;
+- documenti generati dal sistema;
+- snapshot o export firmati.
+
+4. Funzionalita' minime pari a Jira e software equivalenti
+
+4.1 Organizzazione e tenancy
+- gestione multi-company;
+- gestione utenti, membership, team, gruppi, reparti;
+- ruoli globali, ruoli per company, ruoli per progetto;
+- permessi granulari su board, issue, documenti, report, amministrazione.
+
+4.2 Project portfolio
+- portfolio, programmi, progetti, sotto-progetti;
+- template di progetto per tipologia;
+- censimento formale della tipologia progetto, del sottotipo, dello stack tecnologico, del dominio business e del modello di delivery;
+- milestone, release, versioni, ambienti, componenti;
+- associazione repository, prodotti, clienti, contratti, SLA.
+
+4.3 Issue tracking completo
+- epic, initiative, story, task, subtask, bug, spike, incident, service request, change request, action item;
+- campi standard e custom fields;
+- priorita', severity, impact, urgency, labels, componenti, ambienti;
+- assegnatario, reporter, owner, approvatore, watchers, stakeholders;
+- commenti threaded, mention, allegati, checklist, link tra issue.
+
+4.4 Board e pianificazione agile
+- board Kanban;
+- board Scrum con backlog, sprint, sprint goal, velocity, burndown;
+- swimlane, WIP limit, colonne configurabili, regole di transizione;
+- drag and drop realtime;
+- backlog prioritizzato e ranking ordinabile.
+
+4.5 Gantt, roadmap e dipendenze
+- gantt con dipendenze finish-start, start-start, finish-finish;
+- vista roadmap per quarter, release, capability, epic;
+- baseline, slittamenti, critical path;
+- calcolo impatto ritardi e conflitti di scheduling.
+
+4.6 Time tracking e delivery control
+- stime iniziali, remaining estimate, worklog, timesheet;
+- capacity planning per team e per sprint;
+- calendarizzazione ferie, assenze, disponibilita';
+- SLA e tempi di risposta/esecuzione su ticket operativi.
+
+4.7 Reporting e governance
+- dashboard project manager, team lead, executive;
+- filtri salvati, query dinamiche, viste personali;
+- audit log;
+- cronologia completa delle modifiche;
+- KPI: velocity, lead time, cycle time, throughput, aging, blocked work, burnup, burndown.
+
+5. Funzionalita' che abbattono i limiti di Jira e altri software
+
+5.1 Workspace locale nativo
+
+Limite tipico: i software di project management trattano il lavoro come record remoti scollegati dai file veri.
+
+Superamento richiesto:
+- ogni progetto genera e mantiene una cartella fisica;
+- task, documenti e allegati puntano sia a record DB sia a file reali;
+- developer, analisti e PM lavorano sullo stesso albero di progetto;
+- il sistema puo' sincronizzare cartelle condivise o repository documentali via @ares/file-sync.
+
+5.2 Documentazione ufficiale e 3rd party come parte del dominio
+
+Limite tipico: la documentazione resta dispersa in wiki, drive, link e note private.
+
+Superamento richiesto:
+- gestire fonti ufficiali, normative, manuali, API docs, file locali, URL esterni, knowledge base clienti;
+- classificare ogni fonte per attendibilita', provenienza, versione, data di import;
+- collegare le fonti a requisiti, task, bug, decisioni, test, release;
+- rendere ricercabili file, URL e riferimenti tramite DB e, opzionalmente, motore semantico.
+
+5.3 Tracciabilita' end-to-end
+
+Limite tipico: difficile capire da dove nasce un task e quale impatto ha su documenti, codice, test e rollout.
+
+Superamento richiesto:
+- ogni requirement deve poter generare epic/story/task;
+- ogni issue deve poter linkare decisioni, allegati, documenti, commit, ambienti, release e checklist;
+- ogni release deve mostrare il grafo di dipendenze con work item, evidenze e rischi;
+- ogni change deve avere impatto calcolato su componenti, team e date.
+
+5.4 AI operativa e non cosmetica
+
+Limite tipico: AI usata solo per scrivere testi generici o riassunti poco affidabili.
+
+Superamento richiesto:
+- generazione iniziale di backlog partendo da brief e documenti caricati;
+- clustering automatico di requisiti duplicati o sovrapposti;
+- suggerimento priorita', rischio, effort e dipendenze;
+- riassunti di sprint, executive summary, handover, release notes;
+- proposta di scomposizione task in subtask eseguibili;
+- supporto alla ricerca semantica di decisioni gia prese;
+- copilota interno che suggerisce prossime azioni in base allo stato reale del progetto.
+
+5.5 Automazioni di progetto realmente componibili
+
+Limite tipico: automazioni rigide e poco integrate con file, documenti, email e sistemi locali.
+
+Superamento richiesto:
+- trigger su creazione task, cambio stato, superamento SLA, caricamento documento, scadenza milestone, blocco dipendenza;
+- azioni su DB, file system, email, websocket, document generation, sync, webhook;
+- playbook riutilizzabili per onboarding progetto, kick-off sprint, post mortem, change management, delivery cliente;
+- regole componibili per company e template di progetto.
+
+5.6 Ricerca unificata
+
+Limite tipico: la ricerca dei software tradizionali si ferma ai campi del ticket.
+
+Superamento richiesto:
+- ricerca unica su progetti, issue, commenti, documenti, file, URL, requisiti, rischi, decisioni, release;
+- ricerca full text nel DB;
+- ricerca semantica opzionale con `@ares/datasource-qdrant`;
+- suggerimento automatico di contenuti correlati.
+
+5.7 Plugin e MCP basati sulla tipologia progetto
+
+Limite tipico: gli strumenti AI generalisti non capiscono abbastanza il contesto operativo del progetto e non attivano strumenti specializzati in modo strutturato.
+
+Superamento richiesto:
+- ogni progetto deve essere censito con una o piu tipologie: per esempio `web-app`, `mobile-app`, `backend-api`, `ecommerce`, `erp`, `crm`, `data-platform`, `ai-agent`, `website`, `marketing-campaign`, `compliance`, `infrastructure`, `customer-support`;
+- il censimento deve includere stack, framework, linguaggi, cloud target, repository, target di rilascio, standard richiesti e vincoli normativi;
+- il sistema deve poter associare automaticamente plugin funzionali e server MCP in base alla tipologia censita;
+- ogni plugin o MCP deve poter pubblicare strumenti, checklist, template documentali, controlli, query, automazioni e prompt guidati specifici per quel dominio;
+- l'assistente AI non deve essere unico e generico, ma composto dinamicamente da capacita' specializzate selezionate per progetto.
+
+Esempi di specializzazione:
+- progetto `backend-api node`: attiva plugin per design REST, versionamento API, contratti OpenAPI, test endpoint, checklist sicurezza, stima effort backend;
+- progetto `mobile-app`: attiva plugin per release mobile, store checklist, permessi device, analytics, crash workflow, QA matrix;
+- progetto `ecommerce`: attiva plugin per catalogo, checkout, pagamenti, fiscalita', integrazione ERP/CRM, SLA ordini;
+- progetto `compliance`: attiva plugin per normative, evidenze, approvazioni, audit trail, controlli documentali;
+- progetto `ai-agent`: attiva plugin per prompt engineering, evaluation set, guardrail, tracing, cost control, memoria semantica.
+
+Architettura richiesta:
+- registry delle tipologie progetto;
+- registry dei plugin;
+- registry dei server MCP e degli strumenti esposti;
+- matrice di compatibilita' tra tipologia progetto, plugin, strumenti MCP e template;
+- possibilita' di override per company, template, progetto o ambiente.
+
+6. Domini funzionali da implementare
+
+Il sistema deve includere almeno questi domini:
+- identity e access control;
+- company e organizzazione;
+- portfolio e project registry;
+- project typing e capability registry;
+- issue management;
+- workflow engine;
+- planning agile;
+- gantt e roadmap;
+- document registry;
+- references registry;
+- workspace file management;
+- notifications;
+- automation;
+- plugin management e MCP orchestration;
+- reporting;
+- AI assistance;
+- audit e compliance.
+
+7. Modello dati MariaDB da prevedere
+
+Scrivere uno schema SQL dedicato con almeno le seguenti famiglie di tabelle:
+
+Anagrafiche:
+- companies
+- company_settings
+- users
+- user_profiles
+- teams
+- team_members
+- roles
+- permissions
+- user_role_bindings
+
+Portfolio e progetti:
+- portfolios
+- programs
+- projects
+- project_types
+- project_subtypes
+- project_type_capabilities
+- project_members
+- project_templates
+- project_components
+- project_environments
+- project_releases
+- milestones
+
+Issue tracking:
+- issue_types
+- issues
+- issue_relations
+- issue_watchers
+- issue_comments
+- issue_attachments
+- issue_checklists
+- issue_custom_fields
+- issue_custom_values
+- issue_status_history
+- issue_worklogs
+
+Agile planning:
+- boards
+- board_columns
+- board_swimlanes
+- sprints
+- sprint_issues
+- backlog_rankings
+- estimations
+- capacities
+
+Gantt e roadmap:
+- roadmap_items
+- gantt_tasks
+- gantt_dependencies
+- planning_baselines
+
+Documenti e riferimenti:
+- document_sources
+- documents
+- document_versions
+- document_links
+- external_references
+- knowledge_items
+
+Automazioni e notifiche:
+- automation_rules
+- automation_runs
+- notifications
+- notification_channels
+- subscriptions
+
+Plugin, MCP e AI:
+- plugins
+- plugin_versions
+- plugin_bindings
+- mcp_servers
+- mcp_tools
+- project_capability_bindings
+- ai_assistants
+- assistant_capabilities
+- prompt_templates
+
+Governance:
+- approvals
+- risks
+- decisions
+- audit_logs
+- tags
+- saved_filters
+
+8. API da esporre tramite @ares/web
+
+Definire API coerenti per:
+- `/auth`
+- `/companies`
+- `/users`
+- `/teams`
+- `/projects`
+- `/project-types`
+- `/project-templates`
+- `/boards`
+- `/issues`
+- `/issue-types`
+- `/sprints`
+- `/releases`
+- `/roadmap`
+- `/gantt`
+- `/documents`
+- `/references`
+- `/workspace`
+- `/automations`
+- `/plugins`
+- `/mcp`
+- `/notifications`
+- `/reports`
+- `/dashboards`
+- `/search`
+- `/ai`
+- `/audit`
+
+Ogni dominio deve prevedere:
+- CRUD base;
+- query filtrabili;
+- permessi per ruolo;
+- audit delle operazioni;
+- endpoint bulk dove utile;
+- endpoint specifici di workflow e transizione.
+
+9. Configurazione richiesta in .env
+
+Definire almeno queste configurazioni:
+- `ARES_PM_WORKSPACE_ROOT`
+- `ARES_PM_FILESTORE_ROOT`
+- `ARES_PM_DB_HOST`
+- `ARES_PM_DB_PORT`
+- `ARES_PM_DB_NAME`
+- `ARES_PM_DB_USER`
+- `ARES_PM_DB_PASSWORD`
+- `ARES_PM_DB_SSL`
+- `ARES_PM_PUBLIC_BASE_URL`
+- `ARES_PM_JWT_SECRET`
+- `ARES_PM_ENABLE_WS`
+- `ARES_PM_ENABLE_AI`
+- `ARES_PM_ENABLE_MCP`
+- `ARES_PM_ENABLE_FILE_SYNC`
+- `ARES_PM_ENABLE_EMAIL`
+- `ARES_PM_DEFAULT_COMPANY`
+
+10. Flussi principali da coprire
+
+Flusso onboarding progetto:
+- creazione progetto;
+- classificazione della tipologia progetto;
+- generazione directory fisica;
+- applicazione template;
+- attivazione automatica di plugin, checklist e server MCP coerenti;
+- creazione board default;
+- creazione cartelle documentali;
+- associazione team, ruoli e milestone iniziali.
+
+Flusso requirement to backlog:
+- import brief o documento;
+- estrazione requisiti;
+- generazione epic/story/task;
+- approvazione del PM;
+- pianificazione sprint o roadmap.
+
+Flusso delivery:
+- avanzamento issue;
+- aggiornamento realtime board;
+- pubblicazione evidenze;
+- aggiornamento gantt;
+- generazione report e release notes.
+
+Flusso knowledge:
+- import docs ufficiali e terze parti;
+- classificazione;
+- link a issue o requisiti;
+- ricerca e riuso nei progetti successivi.
+
+11. Fasi di costruzione consigliate
+
+Fase 1 - Fondazioni backend:
+- inizializzare modulo @ares/project-manager come estensione aReS;
+- aggiungere `@ares/datasource-mysql`;
+- definire schema SQL;
+- definire config `.env`;
+- creare domini company, users, projects, issues.
+
+Fase 2 - Planning e delivery:
+- board, sprint, workflow, roadmap, gantt;
+- commenti, allegati, watchers, worklog;
+- dashboard e report essenziali.
+
+Fase 3 - File system e knowledge:
+- generazione workspace fisico;
+- registrazione documenti e riferimenti;
+- sync file e versioni documentali;
+- ricerca unificata.
+
+Fase 4 - Realtime e notifiche:
+- websocket;
+- messaging;
+- email;
+- eventi di dominio;
+- automazioni.
+
+Fase 5 - Funzioni che superano Jira:
+- AI assistant;
+- plugin per tipologia progetto;
+- orchestrazione MCP;
+- ricerca semantica;
+- impact analysis;
+- playbook operativi;
+- tracciabilita' end-to-end tra task, documenti, release e artefatti.
+
+12. Nota finale di indirizzo progettuale
+
+Questo software non deve essere progettato come semplice "issue tracker".
+Deve essere progettato come sistema operativo del progetto aziendale:
+- il DB governa entita' e workflow;
+- il file system governa artefatti reali e documentazione viva;
+- @ares/web espone il dominio;
+- @ares/core coordina runtime, config e policies;
+- i moduli opzionali @ares trasformano il sistema in una piattaforma collaborativa, realtime, documentale e assistita da AI.
+
+Direzione vincolante:
+- usare pienamente i moduli @ares gia installati prima di introdurre soluzioni esterne;
+- aggiungere almeno `@ares/datasource-mysql` tra le dipendenze del modulo;
+- valutare come prossime dipendenze interne `@ares/datasource-files`, `@ares/web-socket`, `@ares/messaging`, `@ares/email`, `@ares/documents`, `@ares/file-sync`, `@ares/os`, `@ares/ai`, `@ares/mcp`;
+- introdurre componenti esterni solo dove @ares non copre il bisogno infrastrutturale.
+
+
+
