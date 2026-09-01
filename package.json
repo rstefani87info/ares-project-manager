@@ -2,9 +2,20 @@
   "name": "@ares/project-manager",
   "version": "1.0.0",
   "description": "abstract and extensible project management system api",
+  "type": "module",
   "main": "index.js",
+  "bin": {
+    "ares-project-manager": "./index.js"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./index.js": "./index.js",
+    "./gantt": "./index.js",
+    "./gantt.js": "./index.js"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node ./index.js test",
+    "ares-project-manager": "ares-project-manager"
   },
   "author": "Roberto Stefani",
   "license": "MIT",
@@ -18,7 +29,11 @@
   "homepage": "https://github.com/rstefani87info/ares-project-manager.git#readme",
   "dependencies": {
     "@ares/core": "workspace:^",
+    "@ares/core-dev": "workspace:^",
+    "@ares/datasource-mysql": "workspace:^",
     "@ares/files": "workspace:^",
-    "@ares/web": "workspace:^"
+    "@ares/scd": "workspace:^",
+    "@ares/web": "workspace:^",
+    "yargs": "^17.7.2"
   }
 }
